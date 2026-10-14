@@ -51,7 +51,7 @@ generated reflection sphere to 1.5 A instead of reading the `.hkl`, writes text
 Swap `-tfvc` for `-becke`, `-mbis`, `-embis` or `-hirsh`. If you generate the
 reflection list, give **both** `-dmin` and `-hkl_min_max` unless your dataset is
 a complete sphere — see
-[Troubleshooting](Troubleshooting#dmin-alone-generates-a-full-sphere).
+[Troubleshooting](Troubleshooting.md#dmin-alone-generates-a-full-sphere).
 
 ## 4. A heavy-atom structure with ECPs
 
@@ -255,7 +255,7 @@ or `.wfx` is rejected.
 ```
 
 ```powershell
-.\NoSpherA2.exe -wfn nh3bh3.gbw -rgbi -rgbi-groups "0,4,5,7" "1,2,3,6" -rgbi_basis ano
+.\NoSpherA2.exe -wfn nh3bh3.gbw -rgbi -rgbi_groups "0,4,5,7" "1,2,3,6" -rgbi_basis ano
 ```
 
 ## 15. RI-fitted density, with multipole restraints
