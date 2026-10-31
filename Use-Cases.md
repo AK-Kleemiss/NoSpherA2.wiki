@@ -51,7 +51,7 @@ generated reflection sphere to 1.5 A instead of reading the `.hkl`, writes text
 Swap `-tfvc` for `-becke`, `-mbis`, `-embis` or `-hirsh`. If you generate the
 reflection list, give **both** `-dmin` and `-hkl_min_max` unless your dataset is
 a complete sphere — see
-[Troubleshooting](Troubleshooting.md#dmin-alone-generates-a-full-sphere).
+[Troubleshooting](Troubleshooting#dmin-alone-generates-a-full-sphere).
 
 ## 4. A heavy-atom structure with ECPs
 
@@ -223,10 +223,10 @@ compare sorted tables rather than diffing files.
 ## 13. NBO, E2 and NRT on a small molecule
 
 Run entirely inside NoSpherA2 — no `gennbo` installation. Every sub-option must
-come **after** `-nbo_native`.
+come **after** `-nbo`.
 
 ```powershell
-.\NoSpherA2.exe -nbo_native nico4.gbw -nrt -nrt_arrows -nbo_e2min 0.5 -nbo_threads 12 -nbo_json nico4_nbo.json
+.\NoSpherA2.exe -nbo nico4.gbw -nrt -nrt_arrows -nbo_e2min 0.5 -nbo_threads 12 -nbo_json nico4_nbo.json
 ```
 
 ```powershell
@@ -236,7 +236,7 @@ Get-Content .\NoSpherA2.log -Tail 80
 To use an external NBO 7 instead:
 
 ```powershell
-.\NoSpherA2.exe -nbo nico4.gbw -nbo_exe C:\NBO7\bin\gennbo.exe -nbo_keywords "NRT NRTSYM=off" -nbo_keep47
+.\NoSpherA2.exe -nbo_external nico4.gbw -nbo_exe C:\NBO7\bin\gennbo.exe -nbo_keywords "NRT NRTSYM=off" -nbo_keep47
 ```
 
 Or just write the archive and stop:
@@ -309,22 +309,21 @@ Every contacting pair in a crystal, from a job file:
 ## 18. X-ray constrained wavefunction fitting
 
 The lambda scan. `-no_gpu` is not required, but the regression tests pin it
-because the device I tensor differs from the host one in the tenth significant
-figure.
+because the device grid products differ from the host ones in the tenth
+significant figure.
 
 ```powershell
-.\NoSpherA2.exe -wfn mol.gbw -cif mol.cif -hkl mol.hkl -acc 2 -mult 1 -charge 0 -do_XCW -XCW_settings xcw.txt -anom_disp mol.disp -no_gpu
+.\NoSpherA2.exe -wfn mol.gbw -cif mol.cif -hkl mol.hkl -acc 2 -mult 1 -charge 0 -do_XCW -XCW_settings xcw.txt -no_gpu
 ```
 
 ```powershell
 Get-Content .\NoSpherA2.log -Tail 60
 ```
 
-The settings file controls where the two-electron integral tensor lives
-(`stream`, `i_tensor_mb`, `save`, `read`, `df_basis`, `i_double`, `i_float`),
-which is the whole memory question for a fit of any size; `save_eri <file>` and
-`read_eri <file>` keep the stored two-electron integrals for a later run on the
-same geometry and basis.
+The settings file chooses the density fitting of the Fock build (`df_basis`) and
+the grid precision (`i_double`); `save_eri <file>` and `read_eri <file>` keep the
+stored two-electron integrals for a later run on the same geometry and basis.
+`-print_F` writes the F_calc table of every step.
 
 ## 19. Force the GPU, and prove it ran
 

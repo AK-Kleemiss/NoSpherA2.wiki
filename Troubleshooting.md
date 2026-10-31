@@ -57,10 +57,10 @@ The rules that follow from that:
 | `-no_gpu_salted` | `-SALTED_COEFS` | the GPU path runs anyway (the globals are set later) |
 | `-old_tsc`, `-tsc_block` | `-merge`, `-tscb` | silently ignored |
 | `-repulsion_exchange`, `-repulsion_overlap`, `-no_gpu_density` | `-interaction_energy` | never read |
-| `-nbo_native` / `-nbo` / `-nbo_parse` / `-convert_to_47` | every `-nbo_*` and `-nrt*` sub-option | the sub-options are silently ignored |
+| `-nbo` / `-nbo_external` / `-nbo_parse` / `-convert_to_47` | every `-nbo_*` and `-nrt*` sub-option | the sub-options are silently ignored |
 
 The NBO case is the one that looks most wrong: the sub-options are collected by a
-loop that starts at the position of the parent flag, so `-nrt -nbo_native x.gbw`
+loop that starts at the position of the parent flag, so `-nrt -nbo x.gbw`
 runs an NBO analysis with no NRT and says nothing about it. Always write the
 parent flag first.
 
@@ -184,7 +184,7 @@ equivalent derived quantity):
 | --- | --- |
 | `calc_SF` with `-gpu_fp64` | 1.2e-14 |
 | `calc_SF` default (fp32 transcendentals and sum) | 1.8e-8 |
-| I tensor with `-gpu_itensor` (fp32 GEMM) | 2.1e-11 |
+| XCW with `-gpu_itensor` (fp32 GEMM; measured on the former I tensor path) | 2.1e-11 |
 | `-gpu_salted` | 5.0e-13 |
 
 All of those are orders of magnitude below the ~1 % experimental uncertainty, and
