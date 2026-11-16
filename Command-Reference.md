@@ -52,7 +52,7 @@ need the virtuals).
 | `-hkl <file>` | 1 | Reflection list to compute form factors for. |
 | `-b <basis>` | 1 | Basis set name, needed when the input file does not carry one (`.ffn`, some `.fchk` paths). |
 | `-d <dir>` | 1 | Directory the basis-set files are looked up in. |
-| `-coef <file>` | 1 | Pre-computed density-fitting coefficient file. |
+| `-coef <file> [aux basis...]` | 1+ | Pre-computed density-fitting coefficient file (`.npy`) and the auxiliary basis set(s) it was fitted in, read as `-ri_fit` reads them (`auto_aux` when none is given). With `-ECP N`, or a wavefunction whose reader found ECPs, the coefficients are taken as the fit of the valence density: the table, the charge table and the `.tshb` add the mode-N core alike. |
 | `-fchk <file>` | 1 | Write a Gaussian-format checkpoint file. |
 | `-wfn_cif <file>` | 1 | Write the wavefunction geometry and basis into a CIF. |
 | `-gbw2wfn <file>` | 1 | Convert an ORCA `.gbw` into a `.wfn`. |
@@ -95,7 +95,7 @@ you are memory-constrained.
 | `-all_charges` | 0 | off | Print every atomic charge, not just a summary. |
 | `-Anion <"Z Z ...">` | 1+ | | Elements to treat as anions when picking spherical references. |
 | `-Cation <"Z Z ...">` | 1+ | | Elements to treat as cations. |
-| `-ECP <0..3>` | 1 | `0` | ECP treatment. `1` = ORCA-style def2-ECP, `3` = pTB. Also spelled `-ecp`, `-Ecp`. |
+| `-ECP [0..3]` | 0-1 | `0` | ECP treatment. `1` = ORCA-style def2-ECP, `2` = xTB, `3` = pTB; `0` (also a bare `-ECP`) adds a Gaussian core shape. Also spelled `-ecp`, `-Ecp`. A pTB file (`.xtb`, `.stda`) declares its mode-3 cores without it; `-ECP 0` there would replace them with the Gaussian shape. |
 | `-method <name>` | 1 | | Record the QM method used (goes into the table header). |
 | `-refine [acc]` | 0-1 | `0.1` | Numerical integral accuracy for the refinement path. |
 | `-occ <file>` | 1 | | An occ input (`.toml`) that occ runs, or an occ wavefunction file. With `method = "mp2"`, `"mp3"`, `"mp4(sdq)"`, `"mp4"`, `"ccsd"` or `"ccsd(t)"` the density is the correlated one (relaxed MP2, unrelaxed MP3 / MP4 / CCSD / CCSD(T)), not the SCF one; see [Correlated densities](#correlated-densities-mp2-ccsd-ccsdt) for methods, backends and keys. |
@@ -251,6 +251,7 @@ is a separate flag and several can be written in one run.
 | `-polarizabilities <7 wfn files>` | 7 | | Polarisability from seven finite-field wavefunctions. |
 | `-e_field <F>` | 1 | `0.005` | Field strength used by the finite-field jobs. |
 | `-laplacian_bonds <wfn>` | 1 | | Laplacian profiles along each bond. One-shot. |
+| `-laplacian_bond_paths <wfn>` | 1 | | rho and Laplacian along the traced QTAIM bond paths (bond critical point uphill to both nuclei), one `<wfn>_bond_path_<a>_<b>.dat` per bond point; logs BPL and GPL. One-shot. |
 | `-fukui_analysis [wfn]` | 0-1 | | Condensed Fukui indices, printed to the console. |
 | `-promol_nci <f1.xyz> <f2.xyz> [f3.xyz ...] [rcut1] [rcut2] [rho_max] [rdg_max] [colour_max]` | 2+ | `0.95 0.75 0.5 1.0 0.015` | Intermolecular NCI from promolecular densities of two or more fragments. |
 | `-promol_nci_single_thread` | 0 | off | Serialise the promolecular NCI loop. |
@@ -272,8 +273,9 @@ delocalisation indices (LI/DI).
 | --- | --- | --- | --- |
 | `-topology <wfn>` | 1 | | Every critical point of rho — nuclear, bond, ring, cage — with the Poincare-Hopf check. Console output. One-shot. |
 | `-eli_analysis <wfn> <resolution> <radius>` | 3 | | QTAIM + ELI-D basins, populations, LI/DI. |
-| `-eli_family <wfn> [points]` | 1-2 | | ELI-D alpha/beta/triplet and ELI-q as point values. Console output. One-shot. |
-| `-fba <wfn>` | 1 | | Full bonding analysis in one run: RGBI, Laplacian along every bond, the QTAIM and ELI-D basins of `-eli_analysis`, and native NBO with NPA, E2 and NRT. On natural-orbital input the DI is the Mueller one and E2 becomes E2(D) against the sibling `<base>.gbw`; see [Correlated wavefunctions](Correlated-Wavefunctions). |
+| `-eli_contributions` | 0 | off | With `-eli_analysis`: split every ELI-D basin population into its contributors, as a table with one column each for QTAIM atoms (Raub-Jansen: each ELI-D integration point goes to the QTAIM basin it lies in), Pipek-Mezey IBOs, Boys IBOs and NLMOs. For a single determinant an orbital's share is n_i ∫_Ω \|φ_i\|², so each column sums to the basin population. The orbital columns need a closed-shell wavefunction with occupations 0/2 (an open shell prints QTAIM only); the IBO columns need ORCA phases and MINAO for every element, the NLMO column a spherical basis on every atom. A skipped column says why. ELI-D/QTAIM labels number atoms from 0, IBO/NLMO labels from 1. |
+| `-eli_family <wfn> [points]` | 1-2 | | ELI-D alpha/beta/triplet and ELI-q as point values. Console output. One-shot. ELIA and ELI-q_s,2 need the 2-RDM: an ORCA CAS/CI `.gbw` with its `PrintWF det` output as `<stem>.out` beside it; see [Correlated wavefunctions](Correlated-Wavefunctions#6-what-is-exact-what-is-approximate-what-is-refused). |
+| `-fba <wfn>` | 1 | | Full bonding analysis in one run: RGBI, Laplacian along every bond, the QTAIM and ELI-D basins of `-eli_analysis`, and native NBO with NPA, E2 and NRT. On natural-orbital input the DI is the Mueller one and E2 becomes E2(D) against the sibling `<base>.gbw`; the exact DI/λ needs an ORCA CAS/CI `PrintWF det` output as `<stem>.out` beside the `.gbw`. See [Correlated wavefunctions](Correlated-Wavefunctions). |
 | `-qtaim_eli <rho.cube> <eli.cube> <atoms> [bg]` | 3-4 | `bg 0` | Mask an ELI-D cube to the QTAIM basins of the listed atoms. `<atoms>` is comma-separated, **0-based**. One-shot. |
 | `-qtaim_eli <wfn> <atoms> [res] [radius] [bg]` | 2-5 | | The same, computing both fields from a wavefunction. One-shot. |
 | `-basin_grid <n>` | 1 | `1` | Basin-integration grid level. |
@@ -499,7 +501,7 @@ unknown keyword stops the run, and so does a file without `basis_set`.
 | `f` \| `f2` | 0 | `f` | Fit against F or F^2. |
 | `weighted` | 0 | off | Fit the 1/\|H\|^2-weighted residual self-energy criterion instead of the classical goodness of fit. |
 | `i_sigma <x>` | 1 | `2` | Only reflections with I/sigma(I) >= x enter the fit and the scale, i.e. F/sigma(F) >= 2x. R1(all) and Crit(all) still use all. |
-| `extinction <model> [iso\|aniso] [fixed] [start]` | 1-4 | | Extinction correction; `<model>` is `shelx` (`zachariasen`), `bc_gaussian` or `bc_lorentzian`. Isotropic, refined and starting at `1e-4` unless told otherwise. Needs a wavelength. |
+| `extinction <model> [iso\|aniso] [fixed] [start]` | 1-9 | | Extinction correction; `<model>` is `shelx` (`zachariasen`), `bc_gaussian` or `bc_lorentzian`. Isotropic, refined and starting at `1e-4` unless told otherwise. With `aniso` the start may be the six tensor values `X11 X22 X33 X12 X13 X23`; one value starts the tensor isotropic. Needs a wavelength. |
 
 **SCF convergence**
 
